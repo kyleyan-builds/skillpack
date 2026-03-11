@@ -10,7 +10,7 @@ from skillpack.cli import app
 
 runner = CliRunner()
 
-# The 8 commands registered on the app
+# The 7 commands registered on the app (v0.2: removed reload)
 EXPECTED_COMMANDS = [
     "init",
     "auth",
@@ -18,7 +18,6 @@ EXPECTED_COMMANDS = [
     "uninstall",
     "sync",
     "list",
-    "reload",
     "rollback",
 ]
 
@@ -37,7 +36,7 @@ class TestCLIHelp:
 
     def test_help_contains_description(self):
         result = runner.invoke(app, ["--help"])
-        # The app help string: "Simple AI Skill manager for Claude."
+        # The app help string: "Manage Claude skills per project"
         assert "skill" in result.output.lower()
 
     def test_no_args_shows_help(self):
@@ -51,7 +50,7 @@ class TestCLIHelp:
         assert "install" in result.output.lower()
 
 
-# ── All 8 commands registered ────────────────────────────────────────
+# ── All 7 commands registered ────────────────────────────────────────
 
 
 class TestCommandsRegistered:
@@ -64,14 +63,12 @@ class TestCommandsRegistered:
             assert cmd in output_lower, f"Command '{cmd}' not found in --help output"
 
     def test_exact_command_count(self):
-        """There should be exactly 8 registered commands."""
-        # Typer stores registered commands in app.registered_commands
-        # plus app.registered_groups. We count the commands:
+        """There should be exactly 7 registered commands."""
         registered = [
             cmd.name or cmd.callback.__name__
             for cmd in app.registered_commands
         ]
-        assert len(registered) == 8
+        assert len(registered) == 7
 
     def test_command_names(self):
         """Registered command names match the expected set."""
@@ -80,6 +77,14 @@ class TestCommandsRegistered:
             name = cmd.name or cmd.callback.__name__
             registered.add(name)
         assert registered == set(EXPECTED_COMMANDS)
+
+    def test_reload_not_registered(self):
+        """reload was removed in v0.2."""
+        registered = set()
+        for cmd in app.registered_commands:
+            name = cmd.name or cmd.callback.__name__
+            registered.add(name)
+        assert "reload" not in registered
 
 
 # ── Per-command --help ───────────────────────────────────────────────
@@ -118,11 +123,6 @@ class TestSubcommandHelp:
         assert result.exit_code == 0
         assert "list" in result.output.lower()
 
-    def test_reload_help(self):
-        result = runner.invoke(app, ["reload", "--help"])
-        assert result.exit_code == 0
-        assert "reload" in result.output.lower()
-
     def test_rollback_help(self):
         result = runner.invoke(app, ["rollback", "--help"])
         assert result.exit_code == 0
@@ -145,6 +145,14 @@ class TestInstallOptions:
         result = runner.invoke(app, ["install", "--help"])
         assert "--skill" in result.output
 
+    def test_install_has_global_option(self):
+        result = runner.invoke(app, ["install", "--help"])
+        assert "--global" in result.output
+
+    def test_install_has_command_option(self):
+        result = runner.invoke(app, ["install", "--help"])
+        assert "--command" in result.output
+
 
 # ── Uninstall command options ────────────────────────────────────────
 
@@ -153,6 +161,14 @@ class TestUninstallOptions:
     def test_uninstall_has_purge_option(self):
         result = runner.invoke(app, ["uninstall", "--help"])
         assert "--purge" in result.output
+
+    def test_uninstall_has_global_option(self):
+        result = runner.invoke(app, ["uninstall", "--help"])
+        assert "--global" in result.output
+
+    def test_uninstall_has_command_option(self):
+        result = runner.invoke(app, ["uninstall", "--help"])
+        assert "--command" in result.output
 
 
 # ── Sync command options ─────────────────────────────────────────────

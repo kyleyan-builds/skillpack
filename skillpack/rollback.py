@@ -13,8 +13,8 @@ else:
 
 from rich.console import Console
 
-from skillpack.config import SKILLS_DIR, BACKUPS_DIR, SKILL_MANIFEST, ensure_dirs
-from skillpack.db import record
+from skillpack.config import SKILLS_DIR, BACKUPS_DIR, SKILL_MANIFEST, SKILL_CONTENT, ensure_dirs
+from skillpack.db import record, get_skill_record
 from skillpack.lockfile import lock_skill
 
 
@@ -58,8 +58,15 @@ def run_rollback(console: Console, *, skill_version: str) -> None:
 
     shutil.copytree(backup_dir, dest)
 
-    record(skill_name, version, "rollback", "rollback", str(dest))
+    # Re-inject into CLAUDE.md
+    rec = get_skill_record(skill_name)
+    scope = rec.get("scope", "project") if rec else "project"
+
+    record(skill_name, version, "rollback", "rollback", str(dest), scope=scope)
     lock_skill(skill_name, version, "rollback")
+
+    from skillpack.installer import _inject_to_claude
+    _inject_to_claude(console, skill_name, version, dest, scope)
 
     console.print(
         f"[green]Rolled back [bold]{skill_name}[/bold] to v{version}[/green]"

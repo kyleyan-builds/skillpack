@@ -32,6 +32,12 @@ def get_token() -> str | None:
     return cfg.get("github", {}).get("token")
 
 
+def get_default_source() -> str | None:
+    """Return the default source repo (user/repo), or None."""
+    cfg = _load_config()
+    return cfg.get("defaults", {}).get("source")
+
+
 def run_auth(console: Console, *, remove: bool = False) -> None:
     """Interactive auth setup or removal."""
     if remove:
@@ -77,3 +83,21 @@ def run_auth(console: Console, *, remove: bool = False) -> None:
         f"[green]Authenticated as [bold]{user}[/bold] "
         f"(rate limit: {rate}/hr)[/green]"
     )
+
+    # Default source
+    console.print()
+    default_source = input(
+        "Default skill source repo? (e.g. myuser/my-skills, Enter to skip): "
+    ).strip()
+    if default_source:
+        parts = default_source.split("/")
+        if len(parts) == 2:
+            cfg = _load_config()
+            cfg.setdefault("defaults", {})["source"] = default_source
+            _save_config(cfg)
+            console.print(
+                f"[green]Default source: [bold]{default_source}[/bold][/green]\n"
+                f"[dim]Now you can run: skillpack install <skill-name>[/dim]"
+            )
+        else:
+            console.print("[yellow]Skipped — format must be user/repo.[/yellow]")

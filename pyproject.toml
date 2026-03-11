@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "skillpack"
-version = "0.1.0"
-description = "Simple AI Skill manager for Claude — install, sync, and version-control skills from GitHub"
+version = "0.2.0"
+description = "Manage Claude skills per project — different Claude behavior per project, without manually editing CLAUDE.md"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"

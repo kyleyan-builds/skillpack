@@ -68,6 +68,21 @@ class TestRecord:
         rows = db.get_skill_history("s")
         assert len(rows) == 3
 
+    def test_record_with_scope(self):
+        db.record("s", "1.0.0", "src", "install", scope="global")
+        rows = db.get_skill_history("s")
+        assert rows[0]["scope"] == "global"
+
+    def test_record_default_scope_is_project(self):
+        db.record("s", "1.0.0", "src", "install")
+        rows = db.get_skill_history("s")
+        assert rows[0]["scope"] == "project"
+
+    def test_record_command_scope(self):
+        db.record("s", "1.0.0", "src", "install", scope="command")
+        rows = db.get_skill_history("s")
+        assert rows[0]["scope"] == "command"
+
 
 # ── get_skill_history ────────────────────────────────────────────────
 
@@ -116,6 +131,12 @@ class TestGetSkillRecord:
         assert "source" in rec
         assert "action" in rec
         assert "timestamp" in rec
+        assert "scope" in rec
+
+    def test_returns_scope(self):
+        db.record("s", "1.0.0", "src", "install", scope="global")
+        rec = db.get_skill_record("s")
+        assert rec["scope"] == "global"
 
 
 # ── get_installed_skills ─────────────────────────────────────────────
@@ -174,16 +195,46 @@ class TestGetInstalledSkills:
         skills = db.get_installed_skills()
         assert len(skills) == 1
 
-    def test_reload_action_counts_as_installed(self):
-        db.record("s", "1.0.0", "src", "install")
-        db.record("s", "1.0.1", "src", "reload")
-        skills = db.get_installed_skills()
-        assert len(skills) == 1
-        assert skills[0]["version"] == "1.0.1"
-
     def test_rollback_action_counts_as_installed(self):
         db.record("s", "2.0.0", "src", "install")
         db.record("s", "1.0.0", "src", "rollback")
         skills = db.get_installed_skills()
         assert len(skills) == 1
         assert skills[0]["version"] == "1.0.0"
+
+
+# ── get_installed_skills_by_scope ────────────────────────────────────
+
+
+class TestGetInstalledSkillsByScope:
+    def test_filters_by_global_scope(self):
+        db.record("global-skill", "1.0.0", "src", "install", scope="global")
+        db.record("project-skill", "1.0.0", "src", "install", scope="project")
+        skills = db.get_installed_skills_by_scope("global")
+        assert len(skills) == 1
+        assert skills[0]["skill_name"] == "global-skill"
+
+    def test_filters_by_project_scope(self):
+        db.record("global-skill", "1.0.0", "src", "install", scope="global")
+        db.record("project-skill", "1.0.0", "src", "install", scope="project")
+        skills = db.get_installed_skills_by_scope("project")
+        assert len(skills) == 1
+        assert skills[0]["skill_name"] == "project-skill"
+
+    def test_filters_by_command_scope(self):
+        db.record("cmd-skill", "1.0.0", "src", "install", scope="command")
+        db.record("project-skill", "1.0.0", "src", "install", scope="project")
+        skills = db.get_installed_skills_by_scope("command")
+        assert len(skills) == 1
+        assert skills[0]["skill_name"] == "cmd-skill"
+
+    def test_empty_when_no_matching_scope(self):
+        db.record("s", "1.0.0", "src", "install", scope="project")
+        skills = db.get_installed_skills_by_scope("global")
+        assert len(skills) == 0
+
+    def test_excludes_uninstalled(self):
+        db.record("s", "1.0.0", "src", "install", scope="global")
+        db.record("s", "1.0.0", "user", "uninstall", scope="global")
+        skills = db.get_installed_skills_by_scope("global")
+        assert len(skills) == 0

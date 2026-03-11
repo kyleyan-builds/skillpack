@@ -1,4 +1,4 @@
-"""Interactive init — generates .skillsync.yaml."""
+"""Interactive init — generates .skillsync.yaml and scans global CLAUDE.md."""
 
 from __future__ import annotations
 
@@ -7,7 +7,8 @@ from pathlib import Path
 import yaml
 from rich.console import Console
 
-from skillpack.config import SKILLSYNC_FILE, SKILLS_DIR
+from skillpack.config import SKILLSYNC_FILE, CLAUDE_GLOBAL_MD
+from skillpack.claude_md import find_managed_blocks, read_claude_md
 
 
 def run_init(console: Console) -> None:
@@ -24,40 +25,56 @@ def run_init(console: Console) -> None:
 
     console.print("[bold]skillpack init[/bold]\n")
 
-    # Q1: GitHub username
+    # Q1: GitHub username / default source
     username = input("Your GitHub username: ").strip()
     if not username:
         console.print("[red]Username is required.[/red]")
         return
 
-    # Q2: Default install path
-    default_path = str(SKILLS_DIR)
-    install_path = (
-        input(f"Default skill install path [{default_path}]: ").strip()
-        or default_path
-    )
-
-    # Q3: Project sync
-    project_sync = (
-        input("Also sync skills to this project? (./doc/skills/) [y/N] ")
-        .strip()
-        .lower()
+    default_repo = f"{username}/my-skills"
+    source_repo = (
+        input(f"Default skill source repo [{default_repo}]: ").strip()
+        or default_repo
     )
 
     # Build config
-    targets = [install_path]
-    if project_sync == "y":
-        targets.append("./doc/skills/")
-
-    config = {
+    skill_config = {
         "sources": {
-            "personal": f"{username}/my-skills",
+            "personal": source_repo,
         },
-        "targets": targets,
         "skills": [],
     }
 
-    output.write_text(yaml.dump(config, default_flow_style=False, sort_keys=False))
+    output.write_text(
+        yaml.dump(skill_config, default_flow_style=False, sort_keys=False)
+    )
 
     console.print(f"\n[green]Created {SKILLSYNC_FILE}[/green]")
-    console.print("[dim]Add skills to the list and run `skillpack sync`.[/dim]")
+
+    # Scan global CLAUDE.md for existing skills
+    if CLAUDE_GLOBAL_MD.exists():
+        global_text = read_claude_md(CLAUDE_GLOBAL_MD)
+        blocks = find_managed_blocks(global_text)
+        if blocks:
+            console.print(
+                f"\n[bold]Found {len(blocks)} skill(s) in "
+                f"~/.claude/CLAUDE.md:[/bold]"
+            )
+            for i, b in enumerate(blocks, 1):
+                console.print(f"  {i}. {b.name} (v{b.version})")
+
+            console.print(
+                "\n[dim]To move a skill from global to this project, run:[/dim]"
+            )
+            console.print(
+                "[dim]  skillpack uninstall <name>  "
+                "(removes from global)[/dim]"
+            )
+            console.print(
+                "[dim]  skillpack install <name>    "
+                "(re-installs to this project)[/dim]"
+            )
+
+    console.print(
+        "\n[dim]Add skills to .skillsync.yaml and run `skillpack sync`.[/dim]"
+    )

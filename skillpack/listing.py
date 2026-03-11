@@ -1,86 +1,73 @@
-"""List installed skills and their status."""
+"""List active skills by scanning CLAUDE.md files."""
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
-
-import yaml
 from rich.console import Console
 from rich.table import Table
 
-from skillpack.config import SKILLS_DIR, SKILLSYNC_FILE, SKILL_MANIFEST
-from skillpack.db import get_installed_skills
-
-
-def _read_version(skill_dir: Path) -> str | None:
-    toml_path = skill_dir / SKILL_MANIFEST
-    if not toml_path.exists():
-        return None
-    data = tomllib.loads(toml_path.read_text())
-    return data.get("skill", {}).get("version")
+from skillpack.claude_md import find_managed_blocks, read_claude_md
+from skillpack.config import CLAUDE_GLOBAL_MD, get_project_claude_md, get_command_dir
 
 
 def run_list(console: Console) -> None:
-    """Display all installed skills with status."""
-    installed = get_installed_skills()
+    """Display all active skills organized by scope."""
 
-    # Determine which skills belong to a project config
-    project_skills: set[str] = set()
-    sync_path = Path.cwd() / SKILLSYNC_FILE
-    if sync_path.exists():
-        cfg = yaml.safe_load(sync_path.read_text()) or {}
-        for entry in cfg.get("skills", []):
-            if isinstance(entry, str):
-                project_skills.add(entry)
-            elif isinstance(entry, dict):
-                project_skills.add(entry["name"])
+    # 1. Global skills
+    global_text = read_claude_md(CLAUDE_GLOBAL_MD)
+    global_blocks = find_managed_blocks(global_text)
 
-    my_skills = []
-    proj_skills = []
+    # 2. Project skills
+    project_md = get_project_claude_md()
+    project_text = read_claude_md(project_md)
+    project_blocks = find_managed_blocks(project_text)
 
-    for rec in installed:
-        name = rec["skill_name"]
-        skill_dir = SKILLS_DIR / name
-        version = _read_version(skill_dir) or rec.get("version", "?")
-        source = rec.get("source", "")
-        is_local = source.startswith("local:")
+    # 3. Slash commands
+    cmd_dir = get_command_dir()
+    command_skills: list[str] = []
+    if cmd_dir.exists():
+        for f in sorted(cmd_dir.iterdir()):
+            if f.suffix == ".md":
+                command_skills.append(f.stem)
 
-        entry = {
-            "name": name,
-            "version": version,
-            "is_local": is_local,
-            "source": source,
-        }
-
-        if name in project_skills:
-            proj_skills.append(entry)
-        else:
-            my_skills.append(entry)
-
-    if not my_skills and not proj_skills:
-        console.print("[dim]No skills installed. Run `skillpack install` to get started.[/dim]")
+    if not global_blocks and not project_blocks and not command_skills:
+        console.print(
+            "[dim]No skills installed. Run `skillpack install` to get started.[/dim]"
+        )
         return
 
-    if my_skills:
-        console.print("\n[bold]MY SKILLS[/bold]")
+    if global_blocks:
+        console.print(
+            "\n[bold]GLOBAL[/bold]  [dim](~/.claude/CLAUDE.md)[/dim]"
+        )
         table = Table(show_header=False, box=None, padding=(0, 2))
-        for s in my_skills:
-            status = "[dim]*local*[/dim]" if s["is_local"] else "[green]installed[/green]"
-            table.add_row(f"  {s['name']}", f"v{s['version']}", status)
+        for block in global_blocks:
+            table.add_row(
+                f"  {block.name}", f"v{block.version}", "[green]active[/green]"
+            )
         console.print(table)
 
-    if proj_skills:
-        console.print("\n[bold]PROJECT SKILLS[/bold]")
+    if project_blocks:
+        console.print(
+            "\n[bold]PROJECT[/bold]  [dim](./CLAUDE.md)[/dim]"
+        )
         table = Table(show_header=False, box=None, padding=(0, 2))
-        for s in proj_skills:
-            status = "[dim]*local*[/dim]" if s["is_local"] else "[green]installed[/green]"
-            table.add_row(f"  {s['name']}", f"v{s['version']}", status)
+        for block in project_blocks:
+            table.add_row(
+                f"  {block.name}", f"v{block.version}", "[green]active[/green]"
+            )
+        console.print(table)
+
+    if command_skills:
+        console.print(
+            "\n[bold]COMMANDS[/bold]  [dim](.claude/commands/)[/dim]"
+        )
+        table = Table(show_header=False, box=None, padding=(0, 2))
+        for name in command_skills:
+            table.add_row(
+                f"  /{name}", "", "[blue]slash command[/blue]"
+            )
         console.print(table)
 
     console.print()

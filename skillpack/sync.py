@@ -1,4 +1,4 @@
-"""Parse .skillsync.yaml and sync skills to targets."""
+"""Parse .skillsync.yaml and sync skills into CLAUDE.md."""
 
 from __future__ import annotations
 
@@ -50,12 +50,11 @@ def run_sync(
     dry_run: bool = False,
     allow_downgrade: bool = False,
 ) -> None:
-    """Sync all skills in .skillsync.yaml to their targets."""
+    """Sync all skills in .skillsync.yaml into CLAUDE.md."""
     ensure_dirs()
     cfg = _load_skillsync()
 
     sources = cfg.get("sources", {})
-    targets = [Path(t).expanduser() for t in cfg.get("targets", [])]
     skills = cfg.get("skills", [])
 
     if not skills:
@@ -69,23 +68,22 @@ def run_sync(
         if len(parts) == 2:
             source_map[alias] = (parts[0], parts[1])
 
-    # Use first source as default
     default_source = list(source_map.values())[0] if source_map else None
 
     for skill_entry in skills:
-        # Support both string and dict format
         if isinstance(skill_entry, str):
             skill_name = skill_entry
             version_range = "latest"
+            scope = "project"
         elif isinstance(skill_entry, dict):
             skill_name = skill_entry["name"]
             version_range = skill_entry.get("version", "latest")
+            scope = skill_entry.get("scope", "project")
         else:
             continue
 
         console.print(f"\n[bold]{skill_name}[/bold]")
 
-        # Download to global skills dir first
         global_dir = SKILLS_DIR / skill_name
         current_version = _get_installed_version(global_dir)
 
@@ -96,7 +94,6 @@ def run_sync(
                     console.print(f"  [dim]Would sync from {owner}/{repo}[/dim]")
                     continue
 
-                # Download to a temp location first to check version
                 import tempfile
 
                 with tempfile.TemporaryDirectory() as tmp:
@@ -121,7 +118,6 @@ def run_sync(
                                 console.print(
                                     f"  [dim]Already at v{current_version}[/dim]"
                                 )
-                                # Still copy to targets
                         except ValueError:
                             pass
 
@@ -134,8 +130,18 @@ def run_sync(
                         shutil.rmtree(global_dir)
 
                     shutil.copytree(tmp_path, global_dir)
-                    record(skill_name, new_version, f"github:{owner}/{repo}", "sync", str(global_dir))
+                    record(
+                        skill_name, new_version,
+                        f"github:{owner}/{repo}", "sync",
+                        str(global_dir), scope=scope,
+                    )
                     lock_skill(skill_name, new_version, f"github:{owner}/{repo}")
+
+                    # Inject into CLAUDE.md
+                    from skillpack.installer import _inject_to_claude
+                    _inject_to_claude(
+                        console, skill_name, new_version, global_dir, scope
+                    )
 
                     console.print(
                         f"  [green]Synced v{new_version}[/green]"
@@ -152,11 +158,7 @@ def run_sync(
                 console.print(f"  [red]Not installed and no source defined.[/red]")
                 continue
 
-        # Copy to all targets
-        for target in targets:
-            target_skill = target.expanduser().resolve() / skill_name
-            if target_skill.exists():
-                shutil.rmtree(target_skill)
-            target_skill.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copytree(global_dir, target_skill)
-            console.print(f"  [dim]→ {target_skill}[/dim]")
+            # Already installed, just re-inject
+            from skillpack.installer import _inject_to_claude
+            version = _get_installed_version(global_dir) or "unknown"
+            _inject_to_claude(console, skill_name, version, global_dir, scope)
