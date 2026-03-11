@@ -1,0 +1,7 @@
+[skill]
+name = "hello-skill"
+version = "1.0.0"
+description = "A simple example skill for skillpack"
+author = "your-username"
+tags = ["example", "starter"]
+claude_version = "claude-4"
