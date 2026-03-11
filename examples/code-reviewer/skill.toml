@@ -1,0 +1,7 @@
+[skill]
+name = "code-reviewer"
+version = "1.0.0"
+description = "Structured code review with security, performance, and maintainability checks"
+author = "your-username"
+tags = ["code-review", "development", "quality"]
+claude_version = "claude-4"
