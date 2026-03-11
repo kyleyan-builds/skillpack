@@ -76,14 +76,24 @@ def download_skill_from_repo(
     else:
         import tomli as tomllib
 
-    # Try both <skill_name>/ and skills/<skill_name>/
-    for prefix in (skill_name, f"skills/{skill_name}"):
+    # Try common skill directory layouts
+    first_status = None
+    for prefix in (skill_name, f"skills/{skill_name}", f"examples/{skill_name}"):
         resp = _get(f"/repos/{owner}/{repo}/contents/{prefix}")
+        if first_status is None:
+            first_status = resp.status_code
         if resp.status_code == 200:
             break
     else:
+        # Distinguish "not found" from "no access"
+        if first_status == 404 and not get_token():
+            raise PermissionError(
+                f"Could not access {owner}/{repo}. "
+                f"If this is a private repo, run `skillpack auth` first."
+            )
         raise FileNotFoundError(
-            f"Skill '{skill_name}' not found in {owner}/{repo}"
+            f"Skill '{skill_name}' not found in {owner}/{repo}. "
+            f"Looked in: {skill_name}/, skills/{skill_name}/, examples/{skill_name}/"
         )
 
     dest.mkdir(parents=True, exist_ok=True)

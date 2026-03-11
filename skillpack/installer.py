@@ -112,7 +112,24 @@ def _install_github(
         shutil.rmtree(dest)
 
     console.print(f"[dim]Downloading {skill_name} from {source}...[/dim]")
-    toml_data = download_skill_from_repo(owner, repo, skill_name, dest)
+    try:
+        toml_data = download_skill_from_repo(owner, repo, skill_name, dest)
+    except PermissionError as e:
+        # Clean up empty dest dir if created
+        if dest.exists() and not any(dest.iterdir()):
+            dest.rmdir()
+        console.print(f"[red]{e}[/red]")
+        raise SystemExit(1)
+    except FileNotFoundError as e:
+        if dest.exists() and not any(dest.iterdir()):
+            dest.rmdir()
+        console.print(f"[red]{e}[/red]")
+        raise SystemExit(1)
+    except Exception as e:
+        if dest.exists() and not any(dest.iterdir()):
+            dest.rmdir()
+        console.print(f"[red]Failed to download: {e}[/red]")
+        raise SystemExit(1)
 
     meta = toml_data.get("skill", {})
     version = meta.get("version", "0.0.0")
