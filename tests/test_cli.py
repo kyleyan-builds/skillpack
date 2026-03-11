@@ -10,7 +10,7 @@ from skillpack.cli import app
 
 runner = CliRunner()
 
-# The 7 commands registered on the app (v0.2: removed reload)
+# The 8 commands registered on the app
 EXPECTED_COMMANDS = [
     "init",
     "auth",
@@ -18,6 +18,7 @@ EXPECTED_COMMANDS = [
     "uninstall",
     "sync",
     "list",
+    "show",
     "rollback",
 ]
 
@@ -50,7 +51,7 @@ class TestCLIHelp:
         assert "install" in result.output.lower()
 
 
-# ── All 7 commands registered ────────────────────────────────────────
+# ── All 8 commands registered ────────────────────────────────────────
 
 
 class TestCommandsRegistered:
@@ -63,12 +64,12 @@ class TestCommandsRegistered:
             assert cmd in output_lower, f"Command '{cmd}' not found in --help output"
 
     def test_exact_command_count(self):
-        """There should be exactly 7 registered commands."""
+        """There should be exactly 8 registered commands."""
         registered = [
             cmd.name or cmd.callback.__name__
             for cmd in app.registered_commands
         ]
-        assert len(registered) == 7
+        assert len(registered) == 8
 
     def test_command_names(self):
         """Registered command names match the expected set."""
@@ -122,6 +123,11 @@ class TestSubcommandHelp:
         result = runner.invoke(app, ["list", "--help"])
         assert result.exit_code == 0
         assert "list" in result.output.lower()
+
+    def test_show_help(self):
+        result = runner.invoke(app, ["show", "--help"])
+        assert result.exit_code == 0
+        assert "show" in result.output.lower() or "skill" in result.output.lower()
 
     def test_rollback_help(self):
         result = runner.invoke(app, ["rollback", "--help"])

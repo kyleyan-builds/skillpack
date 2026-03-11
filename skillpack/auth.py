@@ -12,7 +12,7 @@ else:
 import tomli_w
 from rich.console import Console
 
-from skillpack.config import CONFIG_FILE, SKILLPACK_HOME
+from skillpack.config import CONFIG_FILE, SKILLPACK_HOME, DEFAULT_SOURCE_REPO
 
 
 def _load_config() -> dict:
@@ -33,9 +33,9 @@ def get_token() -> str | None:
 
 
 def get_default_source() -> str | None:
-    """Return the default source repo (user/repo), or None."""
+    """Return the default source repo, with fallback to built-in default."""
     cfg = _load_config()
-    return cfg.get("defaults", {}).get("source")
+    return cfg.get("defaults", {}).get("source") or DEFAULT_SOURCE_REPO
 
 
 def run_auth(console: Console, *, remove: bool = False) -> None:

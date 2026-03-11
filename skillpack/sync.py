@@ -19,7 +19,9 @@ from skillpack.config import (
     SKILLS_DIR,
     SKILL_MANIFEST,
     BACKUPS_DIR,
+    CLAUDE_GLOBAL_MD,
     ensure_dirs,
+    get_project_claude_md,
 )
 from skillpack.db import record
 from skillpack.lockfile import lock_skill
@@ -137,8 +139,19 @@ def run_sync(
                     )
                     lock_skill(skill_name, new_version, f"github:{owner}/{repo}")
 
-                    # Inject into CLAUDE.md
+                    # Inject into CLAUDE.md (warn if manually edited)
+                    from skillpack.claude_md import detect_modification
                     from skillpack.installer import _inject_to_claude
+
+                    target_md = (
+                        CLAUDE_GLOBAL_MD if scope == "global"
+                        else get_project_claude_md()
+                    )
+                    if detect_modification(target_md, skill_name):
+                        console.print(
+                            f"  [yellow]Note: {skill_name} was manually edited — overwriting[/yellow]"
+                        )
+
                     _inject_to_claude(
                         console, skill_name, new_version, global_dir, scope
                     )

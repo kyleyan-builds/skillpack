@@ -42,7 +42,10 @@ def _content_hash(content: str) -> str:
 
 
 def _make_block(name: str, version: str, content: str) -> str:
-    h = _content_hash(content)
+    # Normalize: strip trailing newlines before hashing, so the hash
+    # matches what find_managed_blocks() returns after parsing.
+    normalized = content.strip("\n")
+    h = _content_hash(normalized)
     return (
         f"<!-- skillpack:start {name}@{version} -->\n"
         f"<!-- skillpack:hash {h} -->\n"

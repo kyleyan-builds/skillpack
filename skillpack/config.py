@@ -27,6 +27,7 @@ SKILL_CHANGELOG = "CHANGELOG.md"
 
 # ── GitHub ───────────────────────────────────────────────────────────
 GITHUB_API = "https://api.github.com"
+DEFAULT_SOURCE_REPO = "kyleyan-builds/skillpack"
 
 
 def ensure_dirs() -> None:

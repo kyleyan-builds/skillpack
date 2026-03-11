@@ -1,4 +1,4 @@
-"""Typer CLI — 7 core commands."""
+"""Typer CLI — 8 core commands."""
 
 from __future__ import annotations
 
@@ -122,6 +122,17 @@ def list_skills() -> None:
     from skillpack.listing import run_list
 
     run_list(console)
+
+
+# ── show ─────────────────────────────────────────────────────────────
+@app.command()
+def show(
+    name: str = typer.Argument(..., help="Skill name to display."),
+) -> None:
+    """Show what a skill does — display its content and metadata."""
+    from skillpack.listing import run_show
+
+    run_show(console, name)
 
 
 # ── rollback ──────────────────────────────────────────────────────────
