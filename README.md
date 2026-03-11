@@ -17,7 +17,7 @@ skillpack install code-reviewer
 
 Claude Code reads `CLAUDE.md` for project-specific instructions and `~/.claude/CLAUDE.md` for global ones. Managing these manually gets painful fast:
 
-- **Global pollution**: A "think in hardware terms" skill in `~/.claude/CLAUDE.md` leaks into your web projects
+- **Global pollution**: A "use strict TypeScript" rule in `~/.claude/CLAUDE.md` leaks into your Python projects
 - **No versioning**: Edit CLAUDE.md directly, no way to rollback
 - **No sharing**: Copy-paste skills between machines and teammates
 - **No per-project control**: You want different skills for different repos
