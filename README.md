@@ -64,37 +64,38 @@ Your own content in CLAUDE.md is never touched.
 ## Quick Start
 
 ```bash
-# 1. Set up default source + GitHub auth
-skillpack auth
-
-# 2. Install a skill
+# 1. Install a skill (works immediately — no setup needed)
 skillpack install code-reviewer
 
-# 3. Check what's active
+# 2. See what's installed
 skillpack list
+
+# 3. Preview a skill's content
+skillpack show code-reviewer
 ```
 
 ```
 PROJECT  (./CLAUDE.md)
-    code-reviewer    v1.0.0    active
+    code-reviewer    v1.0.0    Structured code review with security & performance checks
 ```
 
 ## Commands
 
 | Command | What it does |
 |---------|-------------|
-| `skillpack init` | Interactive setup — generates `.skillsync.yaml`, scans global CLAUDE.md |
-| `skillpack auth` | Store GitHub token + set default skill source |
 | `skillpack install` | Install a skill — writes directly to CLAUDE.md |
 | `skillpack uninstall` | Remove a skill from CLAUDE.md (backups kept) |
+| `skillpack list` | Show installed skills with descriptions and tamper detection |
+| `skillpack show` | Preview a skill's content and metadata |
 | `skillpack sync` | Sync all skills in `.skillsync.yaml` |
-| `skillpack list` | Show active skills — global, project, and commands |
 | `skillpack rollback` | Restore a previous version from backup |
+| `skillpack auth` | Store GitHub token for private repos and higher rate limits |
+| `skillpack init` | Interactive setup — generates `.skillsync.yaml` |
 
 ### Install
 
 ```bash
-# Bare name — uses your default source (set via `skillpack auth`)
+# Bare name — works out of the box, no auth needed
 skillpack install code-reviewer
 
 # Explicit GitHub source
@@ -125,14 +126,15 @@ skillpack uninstall --purge code-reviewer
 
 ### List
 
-Shows what's active across all three scopes:
+Shows installed skills with descriptions across all three scopes. Detects if you've manually edited a managed block:
 
 ```
 GLOBAL  (~/.claude/CLAUDE.md)
-    code-style       v1.0.0    active
+    code-style       v1.0.0    Git commit conventions and branch naming
 
 PROJECT  (./CLAUDE.md)
-    code-reviewer    v1.0.0    active
+    code-reviewer    v1.0.0    Structured code review with security & performance checks
+    api-design       v1.0.0    modified
 
 COMMANDS  (.claude/commands/)
     /review          slash command
@@ -159,9 +161,9 @@ skillpack sync              # Apply changes
 skillpack sync --dry-run    # Preview first
 ```
 
-### Auth
+### Auth (Optional)
 
-GitHub API is limited to 60 requests/hr without a token. Add a token for 5,000/hr and private repo access:
+skillpack works without auth using the built-in default source. Add a GitHub token for private repos and higher rate limits (5,000/hr vs 60/hr):
 
 ```bash
 skillpack auth          # Set token + default source
