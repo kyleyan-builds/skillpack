@@ -1,0 +1,6 @@
+[skill]
+name = "api-design"
+version = "1.0.0"
+description = "REST API design conventions and best practices"
+author = "skillpack"
+tags = ["api", "rest", "backend", "conventions"]

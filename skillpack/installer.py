@@ -173,7 +173,11 @@ def run_install(
             _install_github(console, source, skill, scope=scope, command=command)
     else:
         console.print(
-            "[red]Provide a GitHub source (user/repo), skill name, or --local path.[/red]"
+            "[red]No source specified.[/red]\n\n"
+            "[dim]Examples:[/dim]\n"
+            "  skillpack install code-reviewer              [dim]# from default source[/dim]\n"
+            "  skillpack install myuser/repo --skill name   [dim]# from GitHub[/dim]\n"
+            "  skillpack install --local ./my-skill         [dim]# from local dir[/dim]"
         )
         raise SystemExit(1)
 

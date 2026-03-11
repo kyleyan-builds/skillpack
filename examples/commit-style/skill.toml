@@ -1,0 +1,6 @@
+[skill]
+name = "commit-style"
+version = "1.0.0"
+description = "Enforce consistent git commit message style"
+author = "skillpack"
+tags = ["git", "workflow", "conventions"]
